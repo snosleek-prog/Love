@@ -42,28 +42,28 @@ function makeSprite(ch, k) {
   let r, g, b;
   if (k < 0.35) {
     const t = k / 0.35;
-    r = 45 + 85 * t; g = 4 + 16 * t; b = 18 + 44 * t;
-  } else if (k < 0.75) {
-    const t = (k - 0.35) / 0.40;
-    r = 130 + 100 * t; g = 20 + 35 * t; b = 62 + 68 * t;
+    r = 38 + 92 * t;  g = 3 + 14 * t;   b = 16 + 42 * t;
+  } else if (k < 0.72) {
+    const t = (k - 0.35) / 0.37;
+    r = 130 + 105 * t; g = 17 + 33 * t; b = 58 + 68 * t;
   } else {
-    const t = (k - 0.75) / 0.25;
-    r = 230 + 25 * t; g = 55 + 75 * t; b = 130 + 55 * t;
+    const t = (k - 0.72) / 0.28;
+    r = 235 + 20 * t; g = 50 + 110 * t; b = 126 + 90 * t;
   }
   r = Math.min(255, Math.floor(r));
   g = Math.min(255, Math.floor(g));
   b = Math.min(255, Math.floor(b));
 
-  const glowAlpha = 0.18 + 0.42 * k * k;
-  o.shadowColor = `rgba(255, 25, 105, ${glowAlpha})`;
-  o.shadowBlur = 3 + 9 * k * k;
+  const glow = 0.20 + 0.45 * k * k;
+  o.shadowColor = `rgba(255, 25, 110, ${glow})`;
+  o.shadowBlur = 3 + 10 * k * k;
   o.fillStyle = `rgb(${r},${g},${b})`;
   o.fillText(ch, size, size);
 
-  if (k > 0.82) {
-    const hi = (k - 0.82) / 0.18;
+  if (k > 0.80) {
+    const hi = (k - 0.80) / 0.20;
     o.shadowBlur = 0;
-    o.fillStyle = `rgba(255, 215, 235, ${0.38 * hi})`;
+    o.fillStyle = `rgba(255, 220, 238, ${0.45 * hi})`;
     o.fillText(ch, size, size);
   }
   return off;
@@ -76,61 +76,22 @@ for (const ch of new Set(WORD)) {
   }
 }
 
-function heartF(x, y, z) {
-  const a = x * x + 2.25 * y * y + z * z - 1.0;
-  return a * a * a - x * x * z * z * z - 0.1125 * y * y * z * z * z;
-}
+// ---------- параметры цветка ----------
+const LAYERS = 8;
+const PETALS_PER_LAYER = 6;
+const NU = 16;
+const NV = 10;
 
-function normalAt(x, y, z) {
-  const a = x * x + 2.25 * y * y + z * z - 1.0;
-  const a2 = a * a;
-  const nx = 6 * x * a2 - 2 * x * z * z * z;
-  const ny = 13.5 * y * a2 - 0.225 * y * z * z * z;
-  const nz = 6 * z * a2 - 3 * x * x * z * z - 0.3375 * y * y * z * z;
-  const len = Math.hypot(nx, ny, nz) || 1;
-  return [nx / len, ny / len, nz / len];
-}
-
-const PETALS = 4, NU = 28, NV = 10;
-const BASE = [];
-
-for (let i = 0; i < PETALS; i++) {
-  BASE[i] = [];
-  for (let iv = 0; iv < NV; iv++) {
-    BASE[i][iv] = [];
-    const vv = 0.07 + 0.86 * ((iv + 0.5) / NV);
-    const theta = (i + vv) * Math.PI / 2;
-    const ct = Math.cos(theta), st = Math.sin(theta);
-    for (let iu = 0; iu < NU; iu++) {
-      const u = (iu + 0.5) / NU;
-      const phi = 0.15 + (1 - u) * 2.95;
-      const sp = Math.sin(phi), cp = Math.cos(phi);
-      const dx = sp * ct, dy = sp * st, dz = cp;
-
-      let lo = 0.08, hi = 2.0;
-      for (let k = 0; k < 12; k++) {
-        const mid = (lo + hi) * 0.5;
-        if (heartF(dx * mid, dy * mid, dz * mid) < 0) lo = mid;
-        else hi = mid;
-      }
-      const r = lo;
-      const x = dx * r, y = dy * r, z = dz * r;
-      const n = normalAt(x, y, z);
-      BASE[i][iv][iu] = { x, y, z, nx: n[0], ny: n[1], nz: n[2] };
-    }
-  }
-}
-
-let GW = 0, GH = 0, cellW = 7.5, cellH = 11;
-let Rcols = 18;
+let GW = 0, GH = 0, cellW = 7, cellH = 10.5;
+let Rcols = 20;
 let zbuf, shadeBuf, charBuf;
 
 function setupGrid() {
-  cellW = Math.max(6, Math.min(8, W / 50));
+  cellW = Math.max(6, Math.min(8.2, W / 48));
   cellH = cellW * 1.45;
   GW = Math.ceil(W / cellW) + 2;
   GH = Math.ceil(H / cellH) + 2;
-  Rcols = Math.min(W * 0.38 / cellW, H * 0.22 / cellW);
+  Rcols = Math.min(W * 0.40 / cellW, H * 0.27 / cellW);
   zbuf = new Float32Array(GW * GH);
   shadeBuf = new Float32Array(GW * GH);
   charBuf = new Uint8Array(GW * GH);
@@ -138,10 +99,9 @@ function setupGrid() {
 setupGrid();
 window.addEventListener('resize', () => { setupGrid(); });
 
-const LAYERS = 5;
-const light = [-0.32, 0.52, 0.79];
-const lightLen = Math.hypot(light[0], light[1], light[2]);
-light[0] /= lightLen; light[1] /= lightLen; light[2] /= lightLen;
+const LIGHT = [-0.36, 0.68, 0.64];
+const LL = Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2]);
+LIGHT[0] /= LL; LIGHT[1] /= LL; LIGHT[2] /= LL;
 
 let t = 0;
 let last = performance.now();
@@ -153,90 +113,173 @@ function frame(now) {
 
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
-
   zbuf.fill(1e9);
 
-  const yaw = t * 0.45;
-  const pitch = -0.22;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const yaw = t * 0.45;                    // как в видео: yaw = t * 0.45
+  const pitch = 0.34;                      // взгляд чуть сверху
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const bloom = 0.72 + 0.28 * Math.sin(t * 1.05);
+
+  const bloom = 0.86 + 0.16 * Math.sin(t * 1.15); // дыхание цветка
 
   const cxCell = GW * 0.5;
-  const cyCell = GH * 0.47;
+  const cyCell = GH * 0.50;
   const yScale = cellW / cellH;
+
+  // кривые-лепестки по слоям (along(u*length, a))
+  const curves = [];
 
   for (let layer = 0; layer < LAYERS; layer++) {
     const lf = layer / (LAYERS - 1);
-    const layerScale = 1.0 - 0.085 * lf + 0.05 * bloom * (1 - lf);
-    const layerDim = 1.0 - 0.22 * lf;
-    const twist = (lf - 0.35) * 0.18 * Math.sin(t * 0.45);
-    const ctW = Math.cos(twist), stW = Math.sin(twist);
 
-    for (let i = 0; i < PETALS; i++) {
-      const thetaC = (i + 0.5) * Math.PI / 2;
-      const pcx = Math.cos(thetaC), pcy = Math.sin(thetaC);
+    const length = 0.36 + 0.95 * Math.pow(lf, 0.85);
+    const tilt = 0.10 + 1.02 * Math.pow(lf, 1.15);
+    const curl = (-0.46 * Math.pow(1 - lf, 1.6) + 0.72 * Math.pow(lf, 1.4)) * bloom;
 
-      for (let iv = 0; iv < NV; iv++) {
-        const vNorm = (iv + 0.5) / NV;
-        const w = vNorm * 2 - 1;
-        const edgeFactor = Math.cos(w * Math.PI / 2);
+    const r0 = 0.03 + 0.12 * lf;
+    const y0 = -0.32 + 0.10 * lf;
 
-        for (let iu = 0; iu < NU; iu++) {
-          const u = (iu + 0.5) / NU;
-          const b = BASE[i][iv][iu];
+    const rs = new Float32Array(NU + 2);
+    const ys = new Float32Array(NU + 2);
+    const as = new Float32Array(NU + 2);
 
-          const push = (0.04 + 0.14 * bloom) * (1 - 0.35 * lf) * u * (0.65 + 0.35 * edgeFactor);
-          const curl = -0.07 * (1 - 0.2 * lf) * w * w * u;
-          const lift = 0.04 * bloom * (1 - lf) * edgeFactor * u;
+    let r = r0, y = y0;
+    rs[0] = r; ys[0] = y; as[0] = tilt;
 
-          let x = b.x * layerScale + pcx * push + pcx * curl;
-          let y = b.y * layerScale + pcy * push + pcy * curl;
-          let z = b.z * layerScale + lift;
+    for (let iu = 0; iu <= NU; iu++) {
+      const u = (iu + 0.5) / NU;
+      const a = tilt + curl * u * u;
+      const du = 1 / NU;
+      r += Math.sin(a) * length * du;
+      y += Math.cos(a) * length * du;
+      rs[iu + 1] = r;
+      ys[iu + 1] = y;
+      as[iu + 1] = a;
+    }
 
-          let xr = x * ctW - y * stW;
-          let yr = x * stW + y * ctW;
-          x = xr; y = yr;
+    curves.push({ lf, length, tilt, curl, rs, ys, as });
+  }
 
-          let x1 = x * cy - y * sy;
-          let y1 = x * sy + y * cy;
-          let z1 = z;
+  for (let layer = 0; layer < LAYERS; layer++) {
+    const c = curves[layer];
+    const lf = c.lf;
+    const length = c.length;
 
-          let y2 = y1 * cp - z1 * sp;
-          let z2 = y1 * sp + z1 * cp;
-          let x2 = x1;
+    const layerDim = 0.58 + 0.42 * Math.pow(lf, 0.7);
 
-          const gx = Math.round(cxCell + x2 * Rcols);
-          const gy = Math.round(cyCell - z2 * Rcols * yScale);
-          if (gx < 0 || gx >= GW || gy < 0 || gy >= GH) continue;
+    for (let pi = 0; pi < PETALS_PER_LAYER; pi++) {
+      const phi = pi * (Math.PI * 2 / PETALS_PER_LAYER) + layer * 0.55;
+      const spiral = (0.32 - 0.24 * lf);
 
-          const depth = -y2;
-          const idx = gy * GW + gx;
-          if (depth >= zbuf[idx]) continue;
+      // сетка точек лепестка с запасом для нормалей
+      const pts = [];
+      for (let iu = 0; iu <= NU + 1; iu++) {
+        const u = iu / (NU + 1);
+        const rS = c.rs[iu];
+        const yS = c.ys[iu];
+        const aS = c.as[iu];
 
-          let nx = b.nx * ctW - b.ny * stW;
-          let ny = b.nx * stW + b.ny * ctW;
-          let nz = b.nz;
+        const width = length * 0.62 * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.75);
+        const phiU = phi + spiral * u;
 
-          nx += pcx * 0.28; ny += pcy * 0.28; nz += 0.16;
+        const row = [];
+        for (let iv = 0; iv <= NV + 1; iv++) {
+          const v = (iv / (NV + 1)) * 2 - 1; // -1..1
+
+          // чашечка лепестка + рюши
+          const wrap = -0.22 * (v * v) * width * (1 - 0.35 * lf);
+          const ruffle = 0.065 * width * Math.sin(v * 3.4 + u * 8.0 + layer * 1.1) * (v * v) * u * (0.35 + 0.65 * lf);
+          const edgeCurl = 0.16 * width * Math.pow(Math.abs(v), 3) * u * (0.3 + 0.7 * lf);
+
+          const nr = -Math.sin(aS);
+          const ny = Math.cos(aS);
+
+          const rEff = rS + wrap + edgeCurl * nr;
+          const yEff = yS + ruffle + edgeCurl * ny;
+          const tEff = v * width;
+
+          const cosP = Math.cos(phiU), sinP = Math.sin(phiU);
+          const x = rEff * cosP - tEff * sinP;
+          const z = rEff * sinP + tEff * cosP;
+          const yW = yEff;
+
+          row.push([x, yW, z]);
+        }
+        pts.push(row);
+      }
+
+      for (let iu = 0; iu < NU; iu++) {
+        const u = (iu + 0.5) / NU;
+
+        for (let iv = 0; iv < NV; iv++) {
+          const v = ((iv + 0.5) / NV) * 2 - 1;
+
+          const p = pts[iu + 1][iv + 1];
+          const pu = pts[iu + 2][iv + 1];
+          const pv = pts[iu + 1][iv + 2];
+          const pu0 = pts[iu][iv + 1];
+          const pv0 = pts[iu + 1][iv];
+
+          // касательные
+          const tux = pu[0] - pu0[0], tuy = pu[1] - pu0[1], tuz = pu[2] - pu0[2];
+          const tvx = pv[0] - pv0[0], tvy = pv[1] - pv0[1], tvz = pv[2] - pv0[2];
+
+          let nx = tuy * tvz - tuz * tvy;
+          let ny = tuz * tvx - tux * tvz;
+          let nz = tux * tvy - tuy * tvx;
+
           const nl = Math.hypot(nx, ny, nz) || 1;
           nx /= nl; ny /= nl; nz /= nl;
 
-          let nx1 = nx * cy - ny * sy;
-          let ny1 = nx * sy + ny * cy;
-          let nz1 = nz;
+          // наружу от центра цветка
+          if (nx * p[0] + ny * (p[1] + 0.2) + nz * p[2] < 0) {
+            nx = -nx; ny = -ny; nz = -nz;
+          }
 
-          let ny2 = ny1 * cp - nz1 * sp;
-          let nz2 = ny1 * sp + nz1 * cp;
-          let nx2 = nx1;
+          // вращение yaw вокруг Y
+          const x1 = p[0] * cyw - p[2] * syw;
+          const z1 = p[0] * syw + p[2] * cyw;
+          const y1 = p[1];
 
-          const dot = Math.max(0, nx2 * light[0] + nz2 * light[1] + (-ny2) * light[2]);
-          let k = Math.pow(dot, 0.85) * 0.95 + 0.12;
-          k *= layerDim;
-          k *= 0.55 + 0.45 * edgeFactor;
-          k *= 0.88 + 0.12 * bloom;
+          // наклон камеры pitch вокруг X
+          const y2 = y1 * cp - z1 * sp;
+          const z2 = y1 * sp + z1 * cp;
+          const x2 = x1;
 
-          if (dot > 0.82) k += (dot - 0.82) * 1.1;
+          const gx = Math.round(cxCell + x2 * Rcols);
+          const gy = Math.round(cyCell - y2 * Rcols * yScale);
+          if (gx < 0 || gx >= GW || gy < 0 || gy >= GH) continue;
+
+          const depth = -z2;
+          const idx = gy * GW + gx;
+          if (depth >= zbuf[idx]) continue;
+
+          // нормаль под тот же поворот
+          const nx1 = nx * cyw - nz * syw;
+          const nz1 = nx * syw + nz * cyw;
+          const ny1 = ny;
+
+          const ny2 = ny1 * cp - nz1 * sp;
+          const nz2 = ny1 * sp + nz1 * cp;
+          const nx2 = nx1;
+
+          const diff = Math.max(0, nx2 * LIGHT[0] + ny2 * LIGHT[1] + nz2 * LIGHT[2]);
+
+          const uAO = 0.62 + 0.38 * Math.pow(u, 0.55);
+          const edge = Math.pow(Math.abs(v), 2.4) * Math.pow(u, 1.1);
+          const rim = Math.pow(1 - Math.max(0, nz2), 2) * 0.30;
+
+          let k = (0.14 + 0.92 * Math.pow(diff, 0.85)) * layerDim * uAO;
+          k += rim * (0.4 + 0.6 * lf);
+          if (diff > 0.52) k += (diff - 0.52) * 0.75 * edge;
+          k *= 0.90 + 0.10 * bloom;
+
+          // тёплый блик в самой серединке бутона
+          const rCenter = Math.hypot(p[0], p[2]);
+          if (layer === 0 && rCenter < 0.13 && p[1] > -0.05) {
+            k += 0.25;
+          }
+
           k = Math.max(0, Math.min(1, k));
 
           zbuf[idx] = depth;
@@ -248,8 +291,6 @@ function frame(now) {
   }
 
   ctx.globalCompositeOperation = 'source-over';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
 
   for (let gy = 0; gy < GH; gy++) {
     for (let gx = 0; gx < GW; gx++) {
